@@ -1,0 +1,42 @@
+﻿[
+  {
+    "source": "apollo_webhook",
+    "external_id": "batch_001",
+    "company_domain": "clay.com",
+    "company_name": "Clay",
+    "signal_type": "hiring_gtm_ai",
+    "occurred_at": "2026-12-12T10:00:00Z"
+  },
+  {
+    "source": "apollo_webhook",
+    "external_id": "batch_002",
+    "company_domain": "attio.com",
+    "company_name": "Attio",
+    "signal_type": "tech_stack_shift",
+    "occurred_at": "2026-12-11T14:30:00Z"
+  },
+  {
+    "source": "funding_feed",
+    "external_id": "batch_003",
+    "company_domain": null,
+    "company_name": "Stealth Startup",
+    "signal_type": "funding_round",
+    "occurred_at": "2026-12-12T08:00:00Z"
+  },
+  {
+    "source": "apollo_webhook",
+    "external_id": "batch_004",
+    "company_domain": "oldcorp.io",
+    "company_name": "OldCorp",
+    "signal_type": "hiring_gtm_ai",
+    "occurred_at": "2026-11-01T09:00:00Z"
+  },
+  {
+    "source": "apollo_webhook",
+    "external_id": "batch_001",
+    "company_domain": "clay.com",
+    "company_name": "Clay",
+    "signal_type": "hiring_gtm_ai",
+    "occurred_at": "2026-12-12T10:00:00Z"
+  }
+]
