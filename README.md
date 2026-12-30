@@ -30,8 +30,9 @@ Stores append-only evaluation history tied to a signal:
    - Missing or bad `company_domain`: `score = 0.00`, `REJECT`.
    - Older than **14 days**: `score = 0.00`, `REJECT`.
 
-2. **Scoring and buckets**
-   - Signals that clear the hard gates get a deterministic score from their attributes and map to configurable cutoffs (defaults to `min_pass = 0.50` or `0.60` in replay, and `min_hold = 0.25`):
+2. **Weights and buckets**
+   - `SIGNAL_WEIGHTS` uses unnormalized weights that add up to `1.20` (`hiring_gtm_ai: 0.40`, `funding_round: 0.35`, `product_launch: 0.25`, `tech_stack_shift: 0.20`), so scores are additive weights rather than a `0.0-1.0` probability.
+   - Events that clear the hard gates map to configurable cutoffs (defaults to `min_pass = 0.50` or `0.60` in replay, and `min_hold = 0.25`):
      - `PASS`: hits or clears the pass threshold.
      - `HOLD`: lands between `min_hold` (default `0.25`) and the pass threshold.
      - `REJECT`: falls under `min_hold`, or fails a hard gate.
