@@ -1,42 +1,42 @@
-﻿# signal-gate
+# signal-gate
 
-Deterministic GTM signal ingestion, scoring, and replay gate built with Python and SQLAlchemy. Designed to prevent duplicate processing, filter invalid or stale signals before expensive enrichment or outreach spend, and keep an auditable evaluation history across rule versions.
+A deterministic GTM signal ingestion, scoring, and replay gate in Python and SQLAlchemy. I built it to stop duplicate webhook runs, drop bad or stale signals before paying for enrichment or outreach, and keep a clear history of how decisions change across rule versions.
 
-## Architecture
+## How it's wired
 
-- `models.py` — SQLAlchemy ORM definitions for `SignalEvent` (with a unique constraint on `(source, external_id)`) and `GateEvaluation` (versioned by `rule_version` with `decision`, `score`, and `reason`).
-- `db.py` — Database engine setup, `init_db()`, and the `get_session()` context manager for atomic commits and rollbacks.
-- `gate.py` — Staged evaluation logic: hard rejection checks (valid `company_domain` and a 14-day freshness window) followed by weighted signal scoring (`PASS`, `HOLD`, `REJECT`).
-- `ingest.py` — Idempotent `ingest_and_evaluate()` entry point that normalizes incoming payloads, skips existing `(source, external_id)` events, and persists new events and initial evaluations in a single transaction.
-- `cli.py` — Command-line batch runner for JSON signal files, printing per-event outcomes and summary counts (`PASS`, `HOLD`, `REJECT`, `DUPLICATE`).
-- `replay.py` — Back-testing and re-evaluation utility that runs stored `SignalEvent` records against updated `rule_version` tags and score thresholds without re-ingesting raw events.
-- `smoke_test.py`, `test_ingest.py`, `test_gate_and_ingest.py` — Verification script and `pytest` suites covering ingestion idempotency, hard gates, scoring, and replay behavior.
+- `models.py`: SQLAlchemy models for `SignalEvent` (unique on `(source, external_id)`) and `GateEvaluation` (tagged with `rule_version`, `decision`, `score`, and `reason`).
+- `db.py`: Engine setup, `init_db()`, and `get_session()` for atomic commits and rollbacks.
+- `gate.py`: Hard checks first (valid `company_domain` and a 14-day freshness window), then weighted scoring into `PASS`, `HOLD`, or `REJECT`.
+- `ingest.py`: `ingest_and_evaluate()` normalizes payloads, skips duplicates by `(source, external_id)`, and writes the event plus its first evaluation in one transaction.
+- `cli.py`: Batch runner for JSON signal files that prints each outcome and totals for `PASS`, `HOLD`, `REJECT`, and `DUPLICATE`.
+- `replay.py`: Re-runs stored `SignalEvent` rows against new `rule_version` tags and score cutoffs without re-pulling raw feeds.
+- `smoke_test.py`, `test_ingest.py`, `test_gate_and_ingest.py`: Smoke check and `pytest` suites for idempotency, hard gates, scoring, and replays.
 
-## Data Model
+## Data model
 
 ### `SignalEvent`
-Stores normalized raw GTM signals with deduplication enforced at the database layer:
-- Unique key: `(source, external_id)` so repeated deliveries of the same external event are idempotent.
-- Core fields: `id`, `source`, `external_id`, `company_name`, `company_domain`, signal attributes/timestamps, and ingestion metadata.
+Stores normalized incoming signals with deduplication enforced in the database:
+- Unique key: `(source, external_id)` so retries stay idempotent.
+- Fields: `id`, `source`, `external_id`, `company_name`, `company_domain`, signal attributes and timestamps, and ingestion metadata.
 
 ### `GateEvaluation`
-Stores immutable, rule-versioned evaluation records linked to `SignalEvent`:
-- Foreign key: `signal_id` referencing `SignalEvent.id`.
-- Evaluation fields: `id`, `signal_id`, `rule_version` (for example `v1.0.0`, `v1.1.0`), `decision` (`PASS`, `HOLD`, `REJECT`), `score`, and `reason`.
+Stores append-only evaluation history tied to a signal:
+- Foreign key: `signal_id` pointing to `SignalEvent.id`.
+- Fields: `id`, `signal_id`, `rule_version` (such as `v1.0.0` or `v1.1.0`), `decision` (`PASS`, `HOLD`, `REJECT`), `score`, and `reason`.
 
-## Gating & Scoring Thresholds
+## Gating and scoring rules
 
-1. **Hard Rejection Gates (`gate.py`)**
-   - **Company domain check:** Rejects events with missing or invalid `company_domain` (`score = 0.00`, `REJECT`).
-   - **Recency check:** Rejects stale signals older than **14 days** (`score = 0.00`, `REJECT`).
+1. **Hard rejects (`gate.py`)**
+   - Missing or bad `company_domain`: `score = 0.00`, `REJECT`.
+   - Older than **14 days**: `score = 0.00`, `REJECT`.
 
-2. **Weighted Scoring & Decisions**
-   - Events passing hard gates are scored deterministically based on signal attributes and mapped to decisions using configurable thresholds (defaulting to `min_pass = 0.50` / `0.60` in replay and `min_hold = 0.25`):
-     - `PASS` — Meets or exceeds the pass score threshold.
-     - `HOLD` — Falls between the hold threshold (default `0.25`) and the pass threshold.
-     - `REJECT` — Below the hold threshold (or caught by a hard gate).
+2. **Scoring and buckets**
+   - Signals that clear the hard gates get a deterministic score from their attributes and map to configurable cutoffs (defaults to `min_pass = 0.50` or `0.60` in replay, and `min_hold = 0.25`):
+     - `PASS`: hits or clears the pass threshold.
+     - `HOLD`: lands between `min_hold` (default `0.25`) and the pass threshold.
+     - `REJECT`: falls under `min_hold`, or fails a hard gate.
 
-## Quickstart (Windows PowerShell)
+## Run it locally (Windows PowerShell)
 
 ```powershell
 py -m venv .venv
